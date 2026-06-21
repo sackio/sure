@@ -2,6 +2,10 @@ class Provider::Plaid
   attr_reader :client, :region
 
   SUPPORTED_PLAID_PRODUCTS = %w[transactions investments liabilities].freeze
+
+  # Self-host fork: limit products to those the Plaid team actually has access to.
+  # Set PLAID_PRODUCTS=transactions on Limited Production to avoid INVALID_PRODUCT.
+  ENABLED_PLAID_PRODUCTS = (ENV["PLAID_PRODUCTS"].to_s.split(",").map(&:strip).reject(&:empty?).presence || SUPPORTED_PLAID_PRODUCTS).freeze
   MAX_HISTORY_DAYS = Rails.env.development? ? 90 : 730
 
   def initialize(config, region: :us)
@@ -49,9 +53,12 @@ class Provider::Plaid
       country_codes: country_codes,
       language: "en",
       webhook: webhooks_url,
-      redirect_uri: redirect_url,
       transactions: { days_requested: MAX_HISTORY_DAYS }
     }
+
+    # Plaid requires redirect_uri to be HTTPS. For non-OAuth banks, Link works fine
+    # without one (popup-mode). Self-host fork: only forward when it's https.
+    request_params[:redirect_uri] = redirect_url if redirect_url.to_s.start_with?("https://")
 
     if access_token.present?
       request_params[:access_token] = access_token
@@ -195,7 +202,7 @@ class Provider::Plaid
     def get_additional_consented_products(accountable_type)
       return [] if eu?
 
-      SUPPORTED_PLAID_PRODUCTS - [ get_primary_product(accountable_type) ]
+      ENABLED_PLAID_PRODUCTS - [ get_primary_product(accountable_type) ]
     end
 
     def eu?

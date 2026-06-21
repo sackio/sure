@@ -109,6 +109,7 @@ class PlaidItem < ApplicationRecord
   end
 
   def supports_product?(product)
+    return false unless Provider::Plaid::ENABLED_PLAID_PRODUCTS.include?(product)
     supported_products.include?(product)
   end
 

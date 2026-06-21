@@ -48,7 +48,12 @@ class PlaidItem::AccountsSnapshot
 
       transactions = investments_data.transactions.select { |t| t.account_id == account_id }
       holdings = investments_data.holdings.select { |h| h.account_id == account_id }
-      securities = transactions.count > 0 && holdings.count > 0 ? investments_data.securities : []
+      # Attach the item-level securities list whenever this account has *either*
+      # transactions or holdings. With `&&` Plaid accounts that have trades but
+      # no holdings (e.g. Fidelity brokerage where Plaid returns no positions)
+      # ended up with an empty securities list, and the security resolver then
+      # dropped every buy/sell silently.
+      securities = transactions.count > 0 || holdings.count > 0 ? investments_data.securities : []
 
       InvestmentsData.new(
         transactions: transactions,

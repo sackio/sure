@@ -128,6 +128,21 @@ export default class extends Controller {
   };
 
   handleExit = (err, metadata) => {
+    // Diagnostic logging — surface the exact Plaid error to console
+    console.log("[Plaid] handleExit", { err, metadata });
+    if (err) {
+      console.error("[Plaid] EXIT ERROR", {
+        error_code: err.error_code,
+        error_type: err.error_type,
+        error_message: err.error_message,
+        display_message: err.display_message,
+        institution_id: metadata?.institution?.institution_id,
+        institution_name: metadata?.institution?.name,
+        status: metadata?.status,
+        request_id: metadata?.request_id,
+        link_session_id: metadata?.link_session_id,
+      });
+    }
     // If there was an error during update mode, refresh the page to show latest status
     if (err && metadata.status === "requires_credentials") {
       window.location.href = "/accounts";
@@ -135,7 +150,10 @@ export default class extends Controller {
   };
 
   handleEvent = (eventName, metadata) => {
-    // no-op
+    // Log ERROR events (and a few others) so we can diagnose Plaid Link failures
+    if (eventName === "ERROR" || eventName === "EXIT" || eventName === "HANDOFF") {
+      console.log("[Plaid Event]", eventName, metadata);
+    }
   };
 
   handleLoad = () => {
