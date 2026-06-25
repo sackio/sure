@@ -25,6 +25,18 @@ sync_hourly:
   queue: "scheduled"
   description: "Syncs provider items that opt-in to hourly syncing"
 
+sync_all_periodic:
+  cron: "22 */4 * * *" # every 4 hours at :22 (00:22, 04:22, 08:22, 12:22, 16:22, 20:22 UTC)
+  class: "SyncAllJob"
+  queue: "scheduled"
+  description: "Safety net: every-4-hours full family sync to backstop dropped Plaid webhooks"
+
+accounts_health_alert:
+  cron: "30 14 * * *" # daily at 10:30 EDT (after the 12:22 UTC periodic sync settles)
+  class: "AccountsHealthAlertJob"
+  queue: "scheduled"
+  description: "Posts an ATC alert if any accounts are stale or any syncs failed in the last 24h"
+
 clean_data:
   cron: "0 3 * * *" # daily at 3:00 AM
   class: "DataCleanerJob"

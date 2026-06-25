@@ -45,6 +45,7 @@ namespace :accounts do
         accounts_report = item.plaid_accounts.where(plaid_type: "investment").order(:name).map do |pa|
           account = pa.linked_account || pa.account
           next nil unless account
+          next nil if account.status.to_s == "disabled"
           latest_holding = account.holdings.order(date: :desc).first
           latest_entry   = account.entries.order(date: :desc).first
           holding_age_days = latest_holding ? (Date.current - latest_holding.date).to_i : nil
